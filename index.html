@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e7c66">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Order Brain">
+<title>Order Brain</title>
+<link rel="manifest" href='data:application/manifest+json,{"name":"Order Brain","short_name":"Orders","start_url":".","display":"standalone","background_color":"%23f4f5f3","theme_color":"%230e7c66"}'>
+<style>
+  :root{
+    --bg:#f4f5f3; --surface:#fff; --ink:#1b1c1a; --muted:#6b6f6a; --line:#e3e5e0;
+    --accent:#0e7c66; --accent-soft:#e6f2ee; --warn:#b4541a; --warn-soft:#fbede3;
+    --radius:12px; --font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{background:var(--bg);color:var(--ink);font-family:var(--font);-webkit-font-smoothing:antialiased}
+  body{min-height:100vh}
+  .wrap{max-width:480px;margin:0 auto;min-height:100vh;background:var(--bg);display:flex;flex-direction:column}
+  .top{padding:16px 18px 10px;display:flex;justify-content:space-between;align-items:baseline;position:sticky;top:0;background:var(--bg);z-index:5}
+  .top .brand{font-size:15px;font-weight:800;letter-spacing:.2px}
+  .top .meta{font-size:12px;color:var(--muted)}
+  .btn{border:none;border-radius:10px;font-size:14px;font-weight:700;padding:13px;cursor:pointer;width:100%}
+  .btn-accent{background:var(--accent);color:#fff}
+  .btn-dark{background:var(--ink);color:#fff}
+  .btn-ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
+  .pad{padding:4px 16px 24px}
+  .actionbar{padding:2px 16px 12px}
+  .sec{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);margin:16px 4px 8px}
+  .sec .c{color:#aab;font-weight:700}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:13px 14px;margin-bottom:10px}
+  .card.overdue{border-color:#e7c4ad;background:#fffaf6}
+  .crow{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+  .cust{font-size:15px;font-weight:800}
+  .badge{font-size:10px;font-weight:800;padding:3px 9px;border-radius:20px;white-space:nowrap}
+  .b-topack{background:var(--accent-soft);color:var(--accent)}
+  .b-packed{background:#eef0ec;color:#5a5e58}
+  .b-shipped{background:#e9efe9;color:#2f7d32}
+  .b-over{background:var(--warn-soft);color:var(--warn)}
+  .b-cancel{background:#f3eded;color:#9a4040;text-decoration:line-through}
+  .items{margin:8px 0 6px;font-size:13.5px;line-height:1.55}
+  .items .qty{font-weight:800}
+  .items .none{color:var(--warn);font-weight:700;font-size:12.5px}
+  .addr{font-size:12px;color:var(--muted);line-height:1.5;display:flex;gap:6px;align-items:flex-start}
+  .phone{font-size:12px;color:var(--muted);margin-top:3px}
+  .phone .note{color:var(--warn);font-weight:700}
+  .flag{font-size:11px;color:var(--warn);font-weight:800;margin-top:8px}
+  .act{margin-top:11px;display:flex;gap:8px}
+  .act button{flex:1;font-size:12.5px;font-weight:700;padding:9px;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--ink);cursor:pointer}
+  .act button.primary{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .act button.danger{flex:0 0 auto;color:#9a4040;border-color:#ecd9d9}
+  .empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:48px 30px}
+  .empty .ico{width:58px;height:58px;border-radius:15px;background:var(--accent-soft);display:flex;align-items:center;justify-content:center;font-size:28px;margin-bottom:16px}
+  .empty h3{font-size:17px;margin-bottom:8px}
+  .empty p{font-size:13px;color:var(--muted);line-height:1.55;max-width:240px;margin-bottom:20px}
+  label.fld{display:block;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);margin:12px 2px 5px}
+  textarea,input.txt{width:100%;border:1px solid var(--line);border-radius:9px;padding:11px;font-size:14px;font-family:var(--font);background:#fff;color:var(--ink)}
+  textarea{min-height:150px;resize:vertical;line-height:1.5;background:#fbfcfb;border-style:dashed}
+  .ac{position:relative}
+  .ac-list{position:absolute;left:0;right:0;top:100%;background:#fff;border:1px solid var(--line);border-radius:9px;margin-top:4px;box-shadow:0 8px 22px rgba(0,0,0,.10);z-index:9;overflow:hidden}
+  .ac-list div{padding:10px 12px;font-size:13.5px;cursor:pointer;border-bottom:1px solid #f1f2ef}
+  .ac-list div:hover{background:var(--accent-soft)}
+  .itrow{display:flex;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid #f1f2ef;font-size:13.5px}
+  .itrow .nm{flex:1;font-weight:700}
+  .itrow select,.itrow input{border:1px solid var(--line);border-radius:7px;padding:5px 6px;font-size:12.5px;font-family:var(--font)}
+  .itrow input.q{width:46px;text-align:center}
+  .itrow .rm{border:none;background:none;color:#9a4040;cursor:pointer;font-size:16px;line-height:1}
+  .hint{font-size:11.5px;color:var(--muted);margin:6px 2px;line-height:1.5}
+  .backbtn{background:none;border:none;color:var(--ink);font-size:14px;font-weight:700;cursor:pointer;padding:0}
+  .copyrow{display:flex;align-items:center;gap:7px;margin-top:11px;flex-wrap:wrap}
+  .copyrow .cl{font-size:11px;color:var(--muted);font-weight:800;text-transform:uppercase;letter-spacing:.4px}
+  .copyrow button{font-size:12px;font-weight:700;padding:6px 11px;border-radius:8px;border:1px solid var(--accent-soft);background:var(--accent-soft);color:var(--accent);cursor:pointer}
+  .copyrow button.copied{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .fldrow{display:flex;justify-content:space-between;align-items:flex-end}
+  .copybtn{font-size:11px;font-weight:700;padding:5px 12px;border-radius:8px;border:1px solid var(--accent-soft);background:var(--accent-soft);color:var(--accent);cursor:pointer;margin:0 2px 5px}
+  .copybtn.copied{background:var(--accent);color:#fff;border-color:var(--accent)}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+
+<script src="parse.js"></script>
+<script>
+(function(){
+  "use strict";
+  var KEY = "orderbrain.v0";
+  var DAY = 86400000;
+  var OB = window.OrderBrain;
+
+  function load(){ try{ return JSON.parse(localStorage.getItem(KEY)) || []; }catch(e){ return []; } }
+  function save(o){ localStorage.setItem(KEY, JSON.stringify(o)); }
+  function uid(){ return "o" + Math.abs((Date.now() ^ (counter++ * 2654435761)) >>> 0).toString(36); }
+  var counter = 1;
+  function esc(s){ return String(s==null?"":s).replace(/[&<>"]/g, function(c){ return ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[c]; }); }
+  function isStale(o){ return o.status==="to_pack" && (Date.now()-o.capturedAt) > 2*DAY; }
+  function ageDays(o){ return Math.floor((Date.now()-o.capturedAt)/DAY); }
+
+  var orders = load();
+  var view = { name:"list" };   // list | paste | review
+  var draft = null;             // parsed order being reviewed
+  var acItems = [];             // items added in review
+  var app = document.getElementById("app");
+
+  // ---------- LIST ----------
+  function statusBadge(o){
+    if(isStale(o)) return '<span class="badge b-over">'+ageDays(o)+' days</span>';
+    var map={to_pack:["b-topack","To pack"],packed:["b-packed","Packed"],shipped:["b-shipped","Shipped"],cancelled:["b-cancel","Cancelled"]};
+    var m=map[o.status]||map.to_pack; return '<span class="badge '+m[0]+'">'+m[1]+'</span>';
+  }
+  function itemsHtml(o){
+    if(!o.items || !o.items.length) return '<div class="items"><span class="none">No item yet — tap Edit to add</span></div>';
+    return '<div class="items">'+o.items.map(function(it){
+      return '<span class="qty">'+esc(it.qty)+'×</span> '+esc(it.name)+(it.tension?(' @ '+esc(it.tension)+'lbs'):'');
+    }).join('<br>')+'</div>';
+  }
+  function cardHtml(o){
+    var over=isStale(o);
+    var h='<div class="card'+(over?' overdue':'')+'">';
+    h+='<div class="crow"><span class="cust">'+esc(o.recipient||"(no name)")+'</span>'+statusBadge(o)+'</div>';
+    h+=itemsHtml(o);
+    if(o.address) h+='<div class="addr">▸ '+esc(o.address)+'</div>';
+    if(o.phone) h+='<div class="phone">'+esc(o.phone)+(o.phoneNote?(' <span class="note">('+esc(o.phoneNote)+')</span>'):'')+'</div>';
+    if(over) h+='<div class="flag">⚠ Unshipped '+ageDays(o)+' days</div>';
+    h+='<div class="copyrow"><span class="cl">Copy</span>'+
+       '<button onclick="App.copyField(\''+o.id+'\',\'recipient\',this)">name</button>'+
+       '<button onclick="App.copyField(\''+o.id+'\',\'address\',this)">address</button>'+
+       '<button onclick="App.copyField(\''+o.id+'\',\'phone\',this)">phone</button></div>';
+    h+='<div class="act">';
+    h+='<button onclick="App.edit(\''+o.id+'\')">Edit</button>';
+    if(o.status==="to_pack") h+='<button class="primary" onclick="App.advance(\''+o.id+'\',\'packed\')">Mark packed</button>';
+    else if(o.status==="packed") h+='<button class="primary" onclick="App.advance(\''+o.id+'\',\'shipped\')">Mark shipped</button>';
+    else if(o.status==="shipped") h+='<button onclick="App.advance(\''+o.id+'\',\'packed\')">Un-ship</button>';
+    else if(o.status==="cancelled") h+='<button onclick="App.advance(\''+o.id+'\',\'to_pack\')">Restore</button>';
+    h+='</div></div>';
+    return h;
+  }
+  function renderList(){
+    var active=orders.filter(function(o){return o.status!=="shipped"&&o.status!=="cancelled";});
+    var done=orders.filter(function(o){return o.status==="shipped"||o.status==="cancelled";});
+    var h='<div class="top"><span class="brand">Order Brain</span><span class="meta">'+
+          (active.length?active.length+" to handle":"all clear")+'</span></div>';
+    h+='<div class="actionbar"><button class="btn btn-accent" onclick="App.goPaste()">＋ Paste WhatsApp order</button></div>';
+    if(!orders.length){
+      h+='<div class="empty"><div class="ico">📋</div><h3>Nothing to pack yet</h3>'+
+         '<p>When a customer sends an order on WhatsApp, copy the message and paste it here. It becomes a card you can pack and ship.</p></div>';
+      app.innerHTML=h; return;
+    }
+    var stale=active.filter(isStale), topack=active.filter(function(o){return o.status==="to_pack"&&!isStale(o);});
+    var packed=active.filter(function(o){return o.status==="packed";});
+    h+='<div class="pad">';
+    if(stale.length){ h+='<div class="sec">Overdue · <span class="c">'+stale.length+'</span></div>'+stale.map(cardHtml).join(""); }
+    if(topack.length){ h+='<div class="sec">To pack · <span class="c">'+topack.length+'</span></div>'+topack.map(cardHtml).join(""); }
+    if(packed.length){ h+='<div class="sec">Packed · <span class="c">'+packed.length+'</span></div>'+packed.map(cardHtml).join(""); }
+    if(done.length){ h+='<div class="sec">Done · <span class="c">'+done.length+'</span></div>'+done.map(cardHtml).join(""); }
+    h+='</div>';
+    app.innerHTML=h;
+  }
+
+  // ---------- PASTE ----------
+  function renderPaste(){
+    var h='<div class="top"><button class="backbtn" onclick="App.goList()">‹ Cancel</button><span class="meta">New order</span></div>';
+    h+='<div class="pad"><label class="fld">Paste the chat</label>'+
+       '<textarea id="ta" placeholder="Paste the WhatsApp message here — name, phone, address. Items optional; you can add them next."></textarea>'+
+       '<div class="hint">Handles messy text: WhatsApp export timestamps, A.n / Penerima labels, missing fields. You can fix anything on the next screen.</div>'+
+       '<button class="btn btn-dark" style="margin-top:10px" onclick="App.doParse()">Parse order →</button></div>';
+    app.innerHTML=h;
+    document.getElementById("ta").focus();
+  }
+
+  // ---------- REVIEW ----------
+  function renderReview(){
+    var d=draft;
+    var h='<div class="top"><button class="backbtn" onclick="App.goList()">‹ Discard</button><span class="meta">Review &amp; save</span></div><div class="pad">';
+    h+='<div class="fldrow"><label class="fld">Recipient</label><button class="copybtn" onclick="App.copyEl(\'f-recipient\',this)">Copy name</button></div><input class="txt" id="f-recipient" value="'+esc(d.recipient)+'">';
+    h+='<div class="fldrow"><label class="fld">Phone'+(d.phoneNote?' — '+esc(d.phoneNote):'')+'</label><button class="copybtn" onclick="App.copyEl(\'f-phone\',this)">Copy phone</button></div><input class="txt" id="f-phone" value="'+esc(d.phone)+'">';
+    h+='<div class="fldrow"><label class="fld">Ship to</label><button class="copybtn" onclick="App.copyEl(\'f-address\',this)">Copy address</button></div><textarea id="f-address" style="min-height:80px;border-style:solid;background:#fff">'+esc(d.address)+'</textarea>';
+    h+='<label class="fld">Items</label><div id="itemrows"></div>';
+    h+='<div class="ac"><input class="txt" id="f-item" placeholder="Type a string, e.g. BG65, ultimax, aerobite…" autocomplete="off" oninput="App.ac(this.value)" onkeydown="if(event.key===\'Enter\'){App.acFirst();}"><div id="aclist"></div></div>';
+    h+='<div class="hint">Pick from your catalog so the item is never wrong. Set tension + qty per line.</div>';
+    h+='<button class="btn btn-accent" style="margin-top:14px" onclick="App.saveDraft()">Save to Pack Today</button>';
+    h+='</div>';
+    app.innerHTML=h;
+    renderItemRows();
+  }
+  function renderItemRows(){
+    var box=document.getElementById("itemrows");
+    if(!box) return;
+    if(!acItems.length){ box.innerHTML='<div class="hint" style="margin:2px">No items yet. The product was likely agreed in chat — add it below.</div>'; return; }
+    box.innerHTML=acItems.map(function(it,i){
+      var tens=OB.DEFAULT_TENSIONS.map(function(t){return '<option'+(t===it.tension?' selected':'')+'>'+t+'</option>';}).join("");
+      return '<div class="itrow"><span class="nm">'+esc(it.name)+'</span>'+
+        '<select onchange="App.setT('+i+',this.value)">'+tens+'<option'+(it.tension?'':' selected')+' value="">—</option></select><span style="font-size:11px;color:#888">lbs</span>'+
+        '<input class="q" type="number" min="1" value="'+esc(it.qty)+'" onchange="App.setQ('+i+',this.value)">'+
+        '<button class="rm" onclick="App.rmItem('+i+')">✕</button></div>';
+    }).join("");
+  }
+
+  // ---------- App API ----------
+  window.App={
+    goList:function(){ view={name:"list"}; draft=null; acItems=[]; render(); },
+    goPaste:function(){ view={name:"paste"}; render(); },
+    copyText:function(text,btn){
+      var flash=function(){ if(!btn)return; var orig=btn.getAttribute("data-l")||btn.textContent; btn.setAttribute("data-l",orig); btn.textContent="Copied ✓"; btn.classList.add("copied"); setTimeout(function(){btn.textContent=orig;btn.classList.remove("copied");},1100); };
+      try{ if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(text||"").then(flash,function(){App._fb(text);flash();}); return; } }catch(e){}
+      App._fb(text); flash();
+    },
+    _fb:function(text){ var ta=document.createElement("textarea"); ta.value=text||""; ta.style.position="fixed"; ta.style.top="-1000px"; document.body.appendChild(ta); ta.focus(); ta.select(); try{document.execCommand("copy");}catch(e){} document.body.removeChild(ta); },
+    copyField:function(id,field,btn){ var o=orders.filter(function(x){return x.id===id;})[0]; if(o) App.copyText(o[field]||"",btn); },
+    copyEl:function(elId,btn){ var el=document.getElementById(elId); if(el) App.copyText(el.value,btn); },
+    doParse:function(){
+      var raw=document.getElementById("ta").value;
+      if(!raw.trim()){ document.getElementById("ta").focus(); return; }
+      draft=OB.parseOrder(raw); acItems=[]; view={name:"review"}; render();
+    },
+    ac:function(q){
+      var list=document.getElementById("aclist"); if(!list) return;
+      if(!q.trim()){ list.innerHTML=""; return; }
+      var res=OB.matchCatalog(q);
+      list.innerHTML=res.length?'<div class="ac-list">'+res.map(function(it){
+        return '<div onclick="App.addItem(\''+it.sku+'\')">'+esc(it.name)+'</div>';
+      }).join("")+'</div>':'';
+    },
+    acFirst:function(){ var r=OB.matchCatalog(document.getElementById("f-item").value); if(r[0]) this.addItem(r[0].sku); },
+    addItem:function(sku){
+      var it=OB.CATALOG.filter(function(c){return c.sku===sku;})[0]; if(!it) return;
+      acItems.push({sku:it.sku,name:it.name,tension:26,qty:1});
+      document.getElementById("f-item").value=""; document.getElementById("aclist").innerHTML="";
+      renderItemRows(); document.getElementById("f-item").focus();
+    },
+    setT:function(i,v){ acItems[i].tension = v?parseInt(v,10):null; },
+    setQ:function(i,v){ acItems[i].qty = Math.max(1,parseInt(v,10)||1); },
+    rmItem:function(i){ acItems.splice(i,1); renderItemRows(); },
+    saveDraft:function(){
+      var o = draft.id ? orders.filter(function(x){return x.id===draft.id;})[0] : null;
+      var rec={
+        id:o?o.id:uid(),
+        recipient:document.getElementById("f-recipient").value.trim(),
+        phone:document.getElementById("f-phone").value.trim(),
+        phoneNote:draft.phoneNote||"",
+        address:document.getElementById("f-address").value.trim(),
+        items:acItems.slice(),
+        status:o?o.status:"to_pack",
+        capturedAt:o?o.capturedAt:Date.now(),
+        raw:draft.raw||""
+      };
+      if(o){ Object.keys(rec).forEach(function(k){o[k]=rec[k];}); }
+      else { orders.unshift(rec); }
+      save(orders); this.goList();
+    },
+    edit:function(id){
+      var o=orders.filter(function(x){return x.id===id;})[0]; if(!o) return;
+      draft={id:o.id,recipient:o.recipient,phone:o.phone,phoneNote:o.phoneNote,address:o.address,raw:o.raw};
+      acItems=(o.items||[]).map(function(it){return {sku:it.sku,name:it.name,tension:it.tension,qty:it.qty};});
+      view={name:"review"}; render();
+    },
+    advance:function(id,to){
+      var o=orders.filter(function(x){return x.id===id;})[0]; if(!o) return;
+      o.status=to; save(orders); render();
+    }
+  };
+
+  function render(){
+    if(view.name==="paste") return renderPaste();
+    if(view.name==="review") return renderReview();
+    renderList();
+  }
+  render();
+})();
+</script>
+</body>
+</html>
