@@ -107,7 +107,7 @@
   var DAY=86400000;
   var OB=window.OrderBrain;
   var DEFAULT_COURIERS=["PAXEL","LION PARCEL","JNE","JNT"];
-  var DEFAULT_TPL="Thank you for ordering, {name}. Your order ({items}) has been shipped via {courier} and the tracking code is {tracking}. 🙏";
+  var DEFAULT_TPL="Hi {name}, this is Deshibeli Indonesia! Thank you for ordering. Your order ({items}) has been shipped via {courier} and the tracking code is {tracking}. 🙏";
 
   function load(){ try{ return JSON.parse(localStorage.getItem(KEY))||[]; }catch(e){ return []; } }
   function save(o){ localStorage.setItem(KEY, JSON.stringify(o)); }
