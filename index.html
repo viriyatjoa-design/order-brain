@@ -24,13 +24,15 @@
   .btn{border:none;border-radius:10px;font-size:14px;font-weight:700;padding:13px;cursor:pointer;width:100%}
   .btn-accent{background:var(--accent);color:#fff}
   .btn-dark{background:var(--ink);color:#fff}
-  .pad{padding:4px 16px 24px}
+  .pad{padding:4px 16px 8px}
   .actionbar{padding:2px 16px 10px}
-  .tabs{display:flex;gap:6px;padding:0 16px 12px}
+  .tabs{display:flex;gap:6px;padding:0 16px 10px}
   .tabs .tab{flex:1;font-size:12.5px;font-weight:700;padding:9px 4px;border-radius:9px;border:1px solid var(--line);background:#fff;color:var(--muted);cursor:pointer}
   .tabs .tab.on{background:var(--ink);color:#fff;border-color:var(--ink)}
   .tabs .tab .tc{font-weight:800;margin-left:2px}
-  .sec{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);margin:16px 4px 8px}
+  .search{padding:0 16px 6px}
+  .search input{width:100%;border:1px solid var(--line);border-radius:9px;padding:10px 12px;font-size:14px;font-family:var(--font);background:#fff}
+  .sec{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);margin:14px 4px 8px}
   .sec .c{color:#aab;font-weight:700}
   .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:13px 14px;margin-bottom:10px}
   .card.overdue{border-color:#e7c4ad;background:#fffaf6}
@@ -53,17 +55,22 @@
   .ship .trk{font-family:ui-monospace,Menlo,monospace;font-weight:700;color:var(--ink)}
   .trkcopy{font-size:11px;font-weight:700;padding:3px 9px;border-radius:7px;border:1px solid var(--accent-soft);background:var(--accent-soft);color:var(--accent);cursor:pointer}
   .trkcopy.copied{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .wabtn{display:block;text-align:center;text-decoration:none;margin-top:11px;background:#25D366;color:#fff}
   .act{margin-top:11px;display:flex;gap:8px}
   .act button{flex:1;font-size:12.5px;font-weight:700;padding:9px;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--ink);cursor:pointer}
   .act button.primary{background:var(--ink);color:#fff;border-color:var(--ink)}
   .shipform{border-top:1px dashed var(--line);margin-top:11px;padding-top:2px}
   .shiprow{display:flex;gap:8px;align-items:center;margin-top:5px}
   .shiprow select,select.cour{border:1px solid var(--line);border-radius:9px;padding:11px 8px;font-size:13.5px;font-family:var(--font);background:#fff;color:var(--ink);max-width:48%}
+  .repeat{background:var(--accent-soft);border:1px solid #cfe6df;border-radius:10px;padding:10px 12px;margin:8px 0 2px;font-size:12.5px;color:var(--accent);display:flex;justify-content:space-between;align-items:center;gap:10px}
+  .repeat button{font-size:12px;font-weight:800;padding:7px 12px;border-radius:8px;border:none;background:var(--accent);color:#fff;cursor:pointer;white-space:nowrap}
+  .foot{display:flex;gap:8px;padding:6px 16px 30px}
+  .foot button{flex:1;font-size:12px;font-weight:700;padding:10px 6px;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--muted);cursor:pointer}
   .empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:48px 30px}
   .empty .ico{width:58px;height:58px;border-radius:15px;background:var(--accent-soft);display:flex;align-items:center;justify-content:center;font-size:28px;margin-bottom:16px}
   .empty h3{font-size:17px;margin-bottom:8px}
   .empty p{font-size:13px;color:var(--muted);line-height:1.55;max-width:240px;margin-bottom:20px}
-  .mini{text-align:center;color:var(--muted);padding:38px 22px;font-size:13px;line-height:1.5}
+  .mini{text-align:center;color:var(--muted);padding:34px 22px;font-size:13px;line-height:1.5}
   .mini b{color:var(--ink);display:block;font-size:14px;margin-bottom:4px}
   label.fld{display:block;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);margin:12px 2px 5px}
   textarea,input.txt{width:100%;border:1px solid var(--line);border-radius:9px;padding:11px;font-size:14px;font-family:var(--font);background:#fff;color:var(--ink)}
@@ -90,15 +97,17 @@
 </head>
 <body>
 <div class="wrap" id="app"></div>
+<input type="file" id="restore-file" accept="application/json,.json" style="display:none" onchange="App.restoreFile(this)">
 
 <script src="parse.js"></script>
 <script>
 (function(){
   "use strict";
-  var KEY="orderbrain.v0", FKEY="orderbrain.filter", CKEY="orderbrain.couriers";
+  var KEY="orderbrain.v0", FKEY="orderbrain.filter", CKEY="orderbrain.couriers", TKEY="orderbrain.msgtpl";
   var DAY=86400000;
   var OB=window.OrderBrain;
   var DEFAULT_COURIERS=["PAXEL","LION PARCEL","JNE","JNT"];
+  var DEFAULT_TPL="Thank you for ordering, {name}. Your order ({items}) has been shipped via {courier} and the tracking code is {tracking}. 🙏";
 
   function load(){ try{ return JSON.parse(localStorage.getItem(KEY))||[]; }catch(e){ return []; } }
   function save(o){ localStorage.setItem(KEY, JSON.stringify(o)); }
@@ -110,10 +119,26 @@
   function isStale(o){ return o.status==="to_pack" && (Date.now()-o.capturedAt) > 2*DAY; }
   function ageDays(o){ return Math.floor((Date.now()-o.capturedAt)/DAY); }
   function isUnshipped(o){ return o.status==="to_pack" || o.status==="packed"; }
+  function intlPhone(p){ var d=String(p||"").replace(/\D/g,""); if(!d) return ""; if(d.indexOf("0")===0) return "62"+d.slice(1); return d; }
+  function itemsText(o){ return (o.items&&o.items.length) ? o.items.map(function(it){ return it.qty+"x "+it.name+(it.tension?(" "+it.tension+"lbs"):""); }).join(", ") : "your order"; }
+  function buildMessage(o){
+    return template.replace(/\{name\}/g, o.recipient||"").replace(/\{items\}/g, itemsText(o))
+      .replace(/\{courier\}/g, o.courier||"").replace(/\{tracking\}/g, o.tracking||"");
+  }
+  function waHref(o){ var msg=encodeURIComponent(buildMessage(o)); var ph=intlPhone(o.phone); return ph ? ("https://wa.me/"+ph+"?text="+msg) : ("https://wa.me/?text="+msg); }
+  function findRepeat(phone,name){
+    var ip=intlPhone(phone), nm=String(name||"").toLowerCase().trim();
+    for(var i=0;i<orders.length;i++){ var o=orders[i]; if(!o.address) continue;
+      if((ip && intlPhone(o.phone)===ip) || (nm && String(o.recipient||"").toLowerCase().trim()===nm)) return {recipient:o.recipient,address:o.address};
+    }
+    return null;
+  }
 
   var orders=load();
   var couriers=loadCouriers();
-  var filter=localStorage.getItem(FKEY)||"unshipped";  // unshipped | shipped | all
+  var template=localStorage.getItem(TKEY)||DEFAULT_TPL;
+  var filter=localStorage.getItem(FKEY)||"unshipped";
+  var query="";
   var view={ name:"list" };
   var draft=null, acItems=[], shipFormFor=null;
   var app=document.getElementById("app");
@@ -154,6 +179,9 @@
        '<button onclick="App.copyField(\''+o.id+'\',\'recipient\',this)">name</button>'+
        '<button onclick="App.copyField(\''+o.id+'\',\'address\',this)">address</button>'+
        '<button onclick="App.copyField(\''+o.id+'\',\'phone\',this)">phone</button></div>';
+    if(o.status==="shipped"){
+      h+='<a class="btn wabtn" href="'+waHref(o)+'" target="_blank" rel="noopener">📲 Notify customer on WhatsApp</a>';
+    }
     if(shipFormFor===o.id){
       h+='<div class="shipform"><label class="fld" style="margin-top:8px">Courier + tracking</label>'+
          '<div class="shiprow">'+courierSelectHtml(o.courier||"", "ship-courier-"+o.id)+
@@ -175,37 +203,49 @@
   function mini(title, sub){ return '<div class="mini"><b>'+esc(title)+'</b>'+esc(sub)+'</div>'; }
   function tabBtn(key,label,count){ return '<button class="tab'+(filter===key?" on":"")+'" onclick="App.setFilter(\''+key+'\')">'+label+(count?' <span class="tc">'+count+'</span>':'')+'</button>'; }
 
+  function resultsHtml(){
+    if(query.trim()){
+      var q=query.toLowerCase();
+      var m=orders.filter(function(o){ return String(o.recipient||"").toLowerCase().indexOf(q)>=0 || String(o.phone||"").indexOf(query.trim())>=0 || String(o.tracking||"").toLowerCase().indexOf(q)>=0; });
+      return m.length ? section("Results",m) : mini("No matches",'Nothing matches "'+query.trim()+'".');
+    }
+    if(filter==="unshipped"){
+      var un=orders.filter(isUnshipped);
+      var st=un.filter(isStale), tp=un.filter(function(o){return o.status==="to_pack"&&!isStale(o);}), pk=un.filter(function(o){return o.status==="packed";});
+      return (un.length? (section("Overdue",st)+section("To pack",tp)+section("Packed",pk)) : mini("You're caught up","No unshipped orders right now. Nice."));
+    } else if(filter==="shipped"){
+      var sh=orders.filter(function(o){return o.status==="shipped";});
+      return sh.length ? section("Shipped",sh) : mini("No shipped orders yet","Mark an order shipped and it lands here with its courier + tracking.");
+    } else {
+      var ast=orders.filter(isStale), atp=orders.filter(function(o){return o.status==="to_pack"&&!isStale(o);}), apk=orders.filter(function(o){return o.status==="packed";}), ash=orders.filter(function(o){return o.status==="shipped";}), acx=orders.filter(function(o){return o.status==="cancelled";});
+      return section("Overdue",ast)+section("To pack",atp)+section("Packed",apk)+section("Shipped",ash)+section("Cancelled",acx);
+    }
+  }
+  function fillResults(){ var el=document.getElementById("results"); if(el) el.innerHTML=resultsHtml(); }
+
   function renderList(){
     var unship=orders.filter(isUnshipped);
     var shipped=orders.filter(function(o){return o.status==="shipped";});
     var h='<div class="top"><span class="brand">Order Brain</span><span class="meta">'+(unship.length?unship.length+" to handle":"all caught up")+'</span></div>';
     h+='<div class="actionbar"><button class="btn btn-accent" onclick="App.goPaste()">＋ Paste WhatsApp order</button></div>';
-    h+='<div class="tabs">'+tabBtn("unshipped","Unshipped",unship.length)+tabBtn("shipped","Shipped",shipped.length)+tabBtn("all","All",orders.length)+'</div>';
     if(!orders.length){
       h+='<div class="empty"><div class="ico">📋</div><h3>Nothing to pack yet</h3>'+
          '<p>When a customer sends an order on WhatsApp, copy the message and paste it here. It becomes a card you can pack and ship.</p></div>';
+      h+='<div class="foot"><button onclick="App.doRestore()">⬆ Restore backup</button></div>';
       app.innerHTML=h; return;
     }
-    h+='<div class="pad">';
-    if(filter==="unshipped"){
-      var st=unship.filter(isStale), tp=unship.filter(function(o){return o.status==="to_pack"&&!isStale(o);}), pk=unship.filter(function(o){return o.status==="packed";});
-      h+=section("Overdue",st)+section("To pack",tp)+section("Packed",pk);
-      if(!unship.length) h+=mini("You're caught up","No unshipped orders right now. Nice.");
-    } else if(filter==="shipped"){
-      h+=section("Shipped",shipped);
-      if(!shipped.length) h+=mini("No shipped orders yet","Mark an order shipped and it lands here with its courier + tracking.");
-    } else {
-      var ast=orders.filter(isStale), atp=orders.filter(function(o){return o.status==="to_pack"&&!isStale(o);}), apk=orders.filter(function(o){return o.status==="packed";}), ash=orders.filter(function(o){return o.status==="shipped";}), acx=orders.filter(function(o){return o.status==="cancelled";});
-      h+=section("Overdue",ast)+section("To pack",atp)+section("Packed",apk)+section("Shipped",ash)+section("Cancelled",acx);
-    }
-    h+='</div>';
+    h+='<div class="tabs">'+tabBtn("unshipped","Unshipped",unship.length)+tabBtn("shipped","Shipped",shipped.length)+tabBtn("all","All",orders.length)+'</div>';
+    h+='<div class="search"><input id="q" placeholder="Search name, phone, or tracking…" value="'+esc(query)+'" oninput="App.search(this.value)"></div>';
+    h+='<div class="pad" id="results"></div>';
+    h+='<div class="foot"><button onclick="App.backup()">⬇ Backup</button><button onclick="App.doRestore()">⬆ Restore</button><button onclick="App.editTemplate()">✎ Message</button></div>';
     app.innerHTML=h;
+    fillResults();
   }
 
   // ---------- PASTE ----------
   function renderPaste(){
     var h='<div class="top"><button class="backbtn" onclick="App.goList()">‹ Cancel</button><span class="meta">New order</span></div>';
-    h+='<div class="pad"><label class="fld">Paste the chat</label>'+
+    h+='<div class="pad" style="padding-bottom:24px"><label class="fld">Paste the chat</label>'+
        '<textarea id="ta" placeholder="Paste the WhatsApp message here — name, phone, address. Items optional; you can add them next."></textarea>'+
        '<div class="hint">Handles messy text: WhatsApp export timestamps, A.n / Penerima labels, missing fields. You can fix anything on the next screen.</div>'+
        '<button class="btn btn-dark" style="margin-top:10px" onclick="App.doParse()">Parse order →</button></div>';
@@ -216,7 +256,10 @@
   // ---------- REVIEW ----------
   function renderReview(){
     var d=draft;
-    var h='<div class="top"><button class="backbtn" onclick="App.goList()">‹ Discard</button><span class="meta">Review &amp; save</span></div><div class="pad">';
+    var h='<div class="top"><button class="backbtn" onclick="App.goList()">‹ Discard</button><span class="meta">Review &amp; save</span></div><div class="pad" style="padding-bottom:24px">';
+    if(d.repeat && d.repeat.address){
+      h+='<div class="repeat"><span>↩ Returning customer'+(d.repeat.recipient?' ('+esc(d.repeat.recipient)+')':'')+' — reuse last address?</span><button onclick="App.useRepeat()">Use it</button></div>';
+    }
     h+='<div class="fldrow"><label class="fld">Recipient</label><button class="copybtn" onclick="App.copyEl(\'f-recipient\',this)">Copy name</button></div><input class="txt" id="f-recipient" value="'+esc(d.recipient)+'">';
     h+='<div class="fldrow"><label class="fld">Phone'+(d.phoneNote?' — '+esc(d.phoneNote):'')+'</label><button class="copybtn" onclick="App.copyEl(\'f-phone\',this)">Copy phone</button></div><input class="txt" id="f-phone" value="'+esc(d.phone)+'">';
     h+='<div class="fldrow"><label class="fld">Ship to</label><button class="copybtn" onclick="App.copyEl(\'f-address\',this)">Copy address</button></div><textarea id="f-address" style="min-height:80px;border-style:solid;background:#fff">'+esc(d.address)+'</textarea>';
@@ -248,6 +291,7 @@
     goList:function(){ view={name:"list"}; draft=null; acItems=[]; shipFormFor=null; render(); },
     goPaste:function(){ view={name:"paste"}; render(); },
     setFilter:function(k){ filter=k; localStorage.setItem(FKEY,k); shipFormFor=null; render(); },
+    search:function(v){ query=v; fillResults(); },
     copyText:function(text,btn){
       var flash=function(){ if(!btn)return; var orig=btn.getAttribute("data-l")||btn.textContent; btn.setAttribute("data-l",orig); btn.textContent="Copied ✓"; btn.classList.add("copied"); setTimeout(function(){btn.textContent=orig;btn.classList.remove("copied");},1100); };
       try{ if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(text||"").then(flash,function(){App._fb(text);flash();}); return; } }catch(e){}
@@ -259,8 +303,10 @@
     doParse:function(){
       var raw=document.getElementById("ta").value;
       if(!raw.trim()){ document.getElementById("ta").focus(); return; }
-      draft=OB.parseOrder(raw); draft.courier=""; draft.tracking=""; acItems=[]; view={name:"review"}; render();
+      draft=OB.parseOrder(raw); draft.courier=""; draft.tracking=""; draft.repeat=findRepeat(draft.phone, draft.recipient);
+      acItems=[]; view={name:"review"}; render();
     },
+    useRepeat:function(){ if(!draft.repeat) return; var a=document.getElementById("f-address"); if(a&&draft.repeat.address) a.value=draft.repeat.address; var r=document.getElementById("f-recipient"); if(r&&!r.value.trim()&&draft.repeat.recipient) r.value=draft.repeat.recipient; },
     ac:function(q){
       var list=document.getElementById("aclist"); if(!list) return;
       if(!q.trim()){ list.innerHTML=""; return; }
@@ -309,14 +355,11 @@
     },
     edit:function(id){
       var o=orders.filter(function(x){return x.id===id;})[0]; if(!o) return;
-      draft={id:o.id,recipient:o.recipient,phone:o.phone,phoneNote:o.phoneNote,address:o.address,courier:o.courier||"",tracking:o.tracking||"",raw:o.raw};
+      draft={id:o.id,recipient:o.recipient,phone:o.phone,phoneNote:o.phoneNote,address:o.address,courier:o.courier||"",tracking:o.tracking||"",raw:o.raw,repeat:null};
       acItems=(o.items||[]).map(function(it){return {sku:it.sku,name:it.name,tension:it.tension,qty:it.qty};});
       view={name:"review"}; render();
     },
-    advance:function(id,to){
-      var o=orders.filter(function(x){return x.id===id;})[0]; if(!o) return;
-      o.status=to; save(orders); render();
-    },
+    advance:function(id,to){ var o=orders.filter(function(x){return x.id===id;})[0]; if(!o) return; o.status=to; save(orders); render(); },
     openShip:function(id){ shipFormFor=id; render(); var el=document.getElementById("ship-tracking-"+id); if(el) el.focus(); },
     cancelShip:function(){ shipFormFor=null; render(); },
     confirmShip:function(id){
@@ -325,6 +368,35 @@
       o.courier = cs?(cs.value==="__add__"?"":cs.value):(o.courier||"");
       o.tracking = tr?tr.value.trim():(o.tracking||"");
       o.status="shipped"; shipFormFor=null; save(orders); render();
+    },
+    editTemplate:function(){
+      var t=window.prompt("Message to customers. Keep the {tags} where you want the details:\n\n{name} {items} {courier} {tracking}", template);
+      if(t!=null){ template=t.trim()||DEFAULT_TPL; localStorage.setItem(TKEY,template); window.alert("Saved. Tap 'Notify customer on WhatsApp' on a shipped order to use it."); }
+    },
+    backup:function(){
+      var data={ app:"order-brain", v:1, exported:new Date().toISOString(), orders:orders, couriers:couriers, template:template };
+      var blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
+      var url=URL.createObjectURL(blob);
+      var a=document.createElement("a"); a.href=url; a.download="order-brain-backup-"+new Date().toISOString().slice(0,10)+".json";
+      document.body.appendChild(a); a.click(); document.body.removeChild(a); setTimeout(function(){ URL.revokeObjectURL(url); },1500);
+    },
+    doRestore:function(){ document.getElementById("restore-file").click(); },
+    restoreFile:function(input){
+      var f=input.files&&input.files[0]; if(!f){ return; }
+      var r=new FileReader();
+      r.onload=function(){
+        try{
+          var d=JSON.parse(r.result);
+          var imp=Array.isArray(d)?d:(d.orders||[]);
+          if(!Array.isArray(imp)) throw new Error("bad");
+          if(!window.confirm("Restore "+imp.length+" orders? This replaces your current list on this device.")){ input.value=""; return; }
+          orders=imp; save(orders);
+          if(d.couriers&&d.couriers.length){ couriers=d.couriers; saveCouriers(); }
+          if(d.template){ template=d.template; localStorage.setItem(TKEY,template); }
+          input.value=""; App.goList();
+        }catch(e){ window.alert("Couldn't read that file — make sure it's an Order Brain backup."); input.value=""; }
+      };
+      r.readAsText(f);
     }
   };
 
