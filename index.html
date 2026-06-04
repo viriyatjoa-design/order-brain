@@ -24,9 +24,12 @@
   .btn{border:none;border-radius:10px;font-size:14px;font-weight:700;padding:13px;cursor:pointer;width:100%}
   .btn-accent{background:var(--accent);color:#fff}
   .btn-dark{background:var(--ink);color:#fff}
-  .btn-ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
   .pad{padding:4px 16px 24px}
-  .actionbar{padding:2px 16px 12px}
+  .actionbar{padding:2px 16px 10px}
+  .tabs{display:flex;gap:6px;padding:0 16px 12px}
+  .tabs .tab{flex:1;font-size:12.5px;font-weight:700;padding:9px 4px;border-radius:9px;border:1px solid var(--line);background:#fff;color:var(--muted);cursor:pointer}
+  .tabs .tab.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .tabs .tab .tc{font-weight:800;margin-left:2px}
   .sec{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);margin:16px 4px 8px}
   .sec .c{color:#aab;font-weight:700}
   .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:13px 14px;margin-bottom:10px}
@@ -46,14 +49,22 @@
   .phone{font-size:12px;color:var(--muted);margin-top:3px}
   .phone .note{color:var(--warn);font-weight:700}
   .flag{font-size:11px;color:var(--warn);font-weight:800;margin-top:8px}
+  .ship{font-size:12px;color:#2f7d32;font-weight:700;margin-top:8px;display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+  .ship .trk{font-family:ui-monospace,Menlo,monospace;font-weight:700;color:var(--ink)}
+  .trkcopy{font-size:11px;font-weight:700;padding:3px 9px;border-radius:7px;border:1px solid var(--accent-soft);background:var(--accent-soft);color:var(--accent);cursor:pointer}
+  .trkcopy.copied{background:var(--accent);color:#fff;border-color:var(--accent)}
   .act{margin-top:11px;display:flex;gap:8px}
   .act button{flex:1;font-size:12.5px;font-weight:700;padding:9px;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--ink);cursor:pointer}
   .act button.primary{background:var(--ink);color:#fff;border-color:var(--ink)}
-  .act button.danger{flex:0 0 auto;color:#9a4040;border-color:#ecd9d9}
+  .shipform{border-top:1px dashed var(--line);margin-top:11px;padding-top:2px}
+  .shiprow{display:flex;gap:8px;align-items:center;margin-top:5px}
+  .shiprow select,select.cour{border:1px solid var(--line);border-radius:9px;padding:11px 8px;font-size:13.5px;font-family:var(--font);background:#fff;color:var(--ink);max-width:48%}
   .empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:48px 30px}
   .empty .ico{width:58px;height:58px;border-radius:15px;background:var(--accent-soft);display:flex;align-items:center;justify-content:center;font-size:28px;margin-bottom:16px}
   .empty h3{font-size:17px;margin-bottom:8px}
   .empty p{font-size:13px;color:var(--muted);line-height:1.55;max-width:240px;margin-bottom:20px}
+  .mini{text-align:center;color:var(--muted);padding:38px 22px;font-size:13px;line-height:1.5}
+  .mini b{color:var(--ink);display:block;font-size:14px;margin-bottom:4px}
   label.fld{display:block;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);margin:12px 2px 5px}
   textarea,input.txt{width:100%;border:1px solid var(--line);border-radius:9px;padding:11px;font-size:14px;font-family:var(--font);background:#fff;color:var(--ink)}
   textarea{min-height:150px;resize:vertical;line-height:1.5;background:#fbfcfb;border-style:dashed}
@@ -84,25 +95,30 @@
 <script>
 (function(){
   "use strict";
-  var KEY = "orderbrain.v0";
-  var DAY = 86400000;
-  var OB = window.OrderBrain;
+  var KEY="orderbrain.v0", FKEY="orderbrain.filter", CKEY="orderbrain.couriers";
+  var DAY=86400000;
+  var OB=window.OrderBrain;
+  var DEFAULT_COURIERS=["PAXEL","LION PARCEL","JNE","JNT"];
 
-  function load(){ try{ return JSON.parse(localStorage.getItem(KEY)) || []; }catch(e){ return []; } }
+  function load(){ try{ return JSON.parse(localStorage.getItem(KEY))||[]; }catch(e){ return []; } }
   function save(o){ localStorage.setItem(KEY, JSON.stringify(o)); }
-  function uid(){ return "o" + Math.abs((Date.now() ^ (counter++ * 2654435761)) >>> 0).toString(36); }
-  var counter = 1;
+  function loadCouriers(){ try{ var c=JSON.parse(localStorage.getItem(CKEY)); return (c&&c.length)?c:DEFAULT_COURIERS.slice(); }catch(e){ return DEFAULT_COURIERS.slice(); } }
+  function saveCouriers(){ localStorage.setItem(CKEY, JSON.stringify(couriers)); }
+  var counter=1;
+  function uid(){ return "o"+Math.abs((Date.now() ^ (counter++ * 2654435761)) >>> 0).toString(36); }
   function esc(s){ return String(s==null?"":s).replace(/[&<>"]/g, function(c){ return ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[c]; }); }
   function isStale(o){ return o.status==="to_pack" && (Date.now()-o.capturedAt) > 2*DAY; }
   function ageDays(o){ return Math.floor((Date.now()-o.capturedAt)/DAY); }
+  function isUnshipped(o){ return o.status==="to_pack" || o.status==="packed"; }
 
-  var orders = load();
-  var view = { name:"list" };   // list | paste | review
-  var draft = null;             // parsed order being reviewed
-  var acItems = [];             // items added in review
-  var app = document.getElementById("app");
+  var orders=load();
+  var couriers=loadCouriers();
+  var filter=localStorage.getItem(FKEY)||"unshipped";  // unshipped | shipped | all
+  var view={ name:"list" };
+  var draft=null, acItems=[], shipFormFor=null;
+  var app=document.getElementById("app");
 
-  // ---------- LIST ----------
+  // ---------- shared ----------
   function statusBadge(o){
     if(isStale(o)) return '<span class="badge b-over">'+ageDays(o)+' days</span>';
     var map={to_pack:["b-topack","To pack"],packed:["b-packed","Packed"],shipped:["b-shipped","Shipped"],cancelled:["b-cancel","Cancelled"]};
@@ -114,6 +130,14 @@
       return '<span class="qty">'+esc(it.qty)+'×</span> '+esc(it.name)+(it.tension?(' @ '+esc(it.tension)+'lbs'):'');
     }).join('<br>')+'</div>';
   }
+  function courierSelectHtml(selected, id){
+    var opts=couriers.map(function(c){ return '<option'+(c===selected?' selected':'')+'>'+esc(c)+'</option>'; }).join("");
+    return '<select class="cour" id="'+id+'" onchange="App.courierChange(this)">'+
+           '<option value=""'+(selected?'':' selected')+'>— courier —</option>'+opts+
+           '<option value="__add__">+ Add courier…</option></select>';
+  }
+
+  // ---------- LIST ----------
   function cardHtml(o){
     var over=isStale(o);
     var h='<div class="card'+(over?' overdue':'')+'">';
@@ -122,37 +146,58 @@
     if(o.address) h+='<div class="addr">▸ '+esc(o.address)+'</div>';
     if(o.phone) h+='<div class="phone">'+esc(o.phone)+(o.phoneNote?(' <span class="note">('+esc(o.phoneNote)+')</span>'):'')+'</div>';
     if(over) h+='<div class="flag">⚠ Unshipped '+ageDays(o)+' days</div>';
+    if(o.status==="shipped" && (o.courier||o.tracking)){
+      h+='<div class="ship">📦 '+esc(o.courier||"(courier?)")+
+         (o.tracking?(' · <span class="trk">'+esc(o.tracking)+'</span> <button class="trkcopy" onclick="App.copyField(\''+o.id+'\',\'tracking\',this)">copy</button>'):'')+'</div>';
+    }
     h+='<div class="copyrow"><span class="cl">Copy</span>'+
        '<button onclick="App.copyField(\''+o.id+'\',\'recipient\',this)">name</button>'+
        '<button onclick="App.copyField(\''+o.id+'\',\'address\',this)">address</button>'+
        '<button onclick="App.copyField(\''+o.id+'\',\'phone\',this)">phone</button></div>';
-    h+='<div class="act">';
-    h+='<button onclick="App.edit(\''+o.id+'\')">Edit</button>';
-    if(o.status==="to_pack") h+='<button class="primary" onclick="App.advance(\''+o.id+'\',\'packed\')">Mark packed</button>';
-    else if(o.status==="packed") h+='<button class="primary" onclick="App.advance(\''+o.id+'\',\'shipped\')">Mark shipped</button>';
-    else if(o.status==="shipped") h+='<button onclick="App.advance(\''+o.id+'\',\'packed\')">Un-ship</button>';
-    else if(o.status==="cancelled") h+='<button onclick="App.advance(\''+o.id+'\',\'to_pack\')">Restore</button>';
-    h+='</div></div>';
+    if(shipFormFor===o.id){
+      h+='<div class="shipform"><label class="fld" style="margin-top:8px">Courier + tracking</label>'+
+         '<div class="shiprow">'+courierSelectHtml(o.courier||"", "ship-courier-"+o.id)+
+         '<input class="txt" id="ship-tracking-'+o.id+'" placeholder="Tracking code" value="'+esc(o.tracking||"")+'" style="flex:1"></div>'+
+         '<div class="act"><button onclick="App.cancelShip()">Cancel</button>'+
+         '<button class="primary" onclick="App.confirmShip(\''+o.id+'\')">Confirm shipped</button></div></div>';
+    } else {
+      h+='<div class="act"><button onclick="App.edit(\''+o.id+'\')">Edit</button>';
+      if(o.status==="to_pack") h+='<button class="primary" onclick="App.advance(\''+o.id+'\',\'packed\')">Mark packed</button>';
+      else if(o.status==="packed") h+='<button class="primary" onclick="App.openShip(\''+o.id+'\')">Mark shipped</button>';
+      else if(o.status==="shipped") h+='<button onclick="App.advance(\''+o.id+'\',\'packed\')">Un-ship</button>';
+      else if(o.status==="cancelled") h+='<button onclick="App.advance(\''+o.id+'\',\'to_pack\')">Restore</button>';
+      h+='</div>';
+    }
+    h+='</div>';
     return h;
   }
+  function section(title, arr){ return arr.length ? '<div class="sec">'+title+' · <span class="c">'+arr.length+'</span></div>'+arr.map(cardHtml).join("") : ""; }
+  function mini(title, sub){ return '<div class="mini"><b>'+esc(title)+'</b>'+esc(sub)+'</div>'; }
+  function tabBtn(key,label,count){ return '<button class="tab'+(filter===key?" on":"")+'" onclick="App.setFilter(\''+key+'\')">'+label+(count?' <span class="tc">'+count+'</span>':'')+'</button>'; }
+
   function renderList(){
-    var active=orders.filter(function(o){return o.status!=="shipped"&&o.status!=="cancelled";});
-    var done=orders.filter(function(o){return o.status==="shipped"||o.status==="cancelled";});
-    var h='<div class="top"><span class="brand">Order Brain</span><span class="meta">'+
-          (active.length?active.length+" to handle":"all clear")+'</span></div>';
+    var unship=orders.filter(isUnshipped);
+    var shipped=orders.filter(function(o){return o.status==="shipped";});
+    var h='<div class="top"><span class="brand">Order Brain</span><span class="meta">'+(unship.length?unship.length+" to handle":"all caught up")+'</span></div>';
     h+='<div class="actionbar"><button class="btn btn-accent" onclick="App.goPaste()">＋ Paste WhatsApp order</button></div>';
+    h+='<div class="tabs">'+tabBtn("unshipped","Unshipped",unship.length)+tabBtn("shipped","Shipped",shipped.length)+tabBtn("all","All",orders.length)+'</div>';
     if(!orders.length){
       h+='<div class="empty"><div class="ico">📋</div><h3>Nothing to pack yet</h3>'+
          '<p>When a customer sends an order on WhatsApp, copy the message and paste it here. It becomes a card you can pack and ship.</p></div>';
       app.innerHTML=h; return;
     }
-    var stale=active.filter(isStale), topack=active.filter(function(o){return o.status==="to_pack"&&!isStale(o);});
-    var packed=active.filter(function(o){return o.status==="packed";});
     h+='<div class="pad">';
-    if(stale.length){ h+='<div class="sec">Overdue · <span class="c">'+stale.length+'</span></div>'+stale.map(cardHtml).join(""); }
-    if(topack.length){ h+='<div class="sec">To pack · <span class="c">'+topack.length+'</span></div>'+topack.map(cardHtml).join(""); }
-    if(packed.length){ h+='<div class="sec">Packed · <span class="c">'+packed.length+'</span></div>'+packed.map(cardHtml).join(""); }
-    if(done.length){ h+='<div class="sec">Done · <span class="c">'+done.length+'</span></div>'+done.map(cardHtml).join(""); }
+    if(filter==="unshipped"){
+      var st=unship.filter(isStale), tp=unship.filter(function(o){return o.status==="to_pack"&&!isStale(o);}), pk=unship.filter(function(o){return o.status==="packed";});
+      h+=section("Overdue",st)+section("To pack",tp)+section("Packed",pk);
+      if(!unship.length) h+=mini("You're caught up","No unshipped orders right now. Nice.");
+    } else if(filter==="shipped"){
+      h+=section("Shipped",shipped);
+      if(!shipped.length) h+=mini("No shipped orders yet","Mark an order shipped and it lands here with its courier + tracking.");
+    } else {
+      var ast=orders.filter(isStale), atp=orders.filter(function(o){return o.status==="to_pack"&&!isStale(o);}), apk=orders.filter(function(o){return o.status==="packed";}), ash=orders.filter(function(o){return o.status==="shipped";}), acx=orders.filter(function(o){return o.status==="cancelled";});
+      h+=section("Overdue",ast)+section("To pack",atp)+section("Packed",apk)+section("Shipped",ash)+section("Cancelled",acx);
+    }
     h+='</div>';
     app.innerHTML=h;
   }
@@ -178,7 +223,9 @@
     h+='<label class="fld">Items</label><div id="itemrows"></div>';
     h+='<div class="ac"><input class="txt" id="f-item" placeholder="Type a string, e.g. BG65, ultimax, aerobite…" autocomplete="off" oninput="App.ac(this.value)" onkeydown="if(event.key===\'Enter\'){App.acFirst();}"><div id="aclist"></div></div>';
     h+='<div class="hint">Pick from your catalog so the item is never wrong. Set tension + qty per line.</div>';
-    h+='<button class="btn btn-accent" style="margin-top:14px" onclick="App.saveDraft()">Save to Pack Today</button>';
+    h+='<label class="fld">Shipment <span style="font-weight:600;text-transform:none;letter-spacing:0;color:#9aa">(fill when you ship)</span></label>';
+    h+='<div class="shiprow">'+courierSelectHtml(d.courier||"", "f-courier")+'<input class="txt" id="f-tracking" placeholder="Tracking code" value="'+esc(d.tracking||"")+'" style="flex:1"></div>';
+    h+='<button class="btn btn-accent" style="margin-top:16px" onclick="App.saveDraft()">Save order</button>';
     h+='</div>';
     app.innerHTML=h;
     renderItemRows();
@@ -198,8 +245,9 @@
 
   // ---------- App API ----------
   window.App={
-    goList:function(){ view={name:"list"}; draft=null; acItems=[]; render(); },
+    goList:function(){ view={name:"list"}; draft=null; acItems=[]; shipFormFor=null; render(); },
     goPaste:function(){ view={name:"paste"}; render(); },
+    setFilter:function(k){ filter=k; localStorage.setItem(FKEY,k); shipFormFor=null; render(); },
     copyText:function(text,btn){
       var flash=function(){ if(!btn)return; var orig=btn.getAttribute("data-l")||btn.textContent; btn.setAttribute("data-l",orig); btn.textContent="Copied ✓"; btn.classList.add("copied"); setTimeout(function(){btn.textContent=orig;btn.classList.remove("copied");},1100); };
       try{ if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(text||"").then(flash,function(){App._fb(text);flash();}); return; } }catch(e){}
@@ -211,7 +259,7 @@
     doParse:function(){
       var raw=document.getElementById("ta").value;
       if(!raw.trim()){ document.getElementById("ta").focus(); return; }
-      draft=OB.parseOrder(raw); acItems=[]; view={name:"review"}; render();
+      draft=OB.parseOrder(raw); draft.courier=""; draft.tracking=""; acItems=[]; view={name:"review"}; render();
     },
     ac:function(q){
       var list=document.getElementById("aclist"); if(!list) return;
@@ -231,8 +279,17 @@
     setT:function(i,v){ acItems[i].tension = v?parseInt(v,10):null; },
     setQ:function(i,v){ acItems[i].qty = Math.max(1,parseInt(v,10)||1); },
     rmItem:function(i){ acItems.splice(i,1); renderItemRows(); },
+    courierChange:function(sel){
+      if(sel.value!=="__add__") return;
+      var name=(window.prompt("New courier name:")||"").trim();
+      if(name){
+        if(couriers.indexOf(name)===-1){ couriers.push(name); saveCouriers(); var opt=document.createElement("option"); opt.text=name; opt.value=name; sel.add(opt, sel.options[sel.options.length-1]); }
+        sel.value=name;
+      } else { sel.value=""; }
+    },
     saveDraft:function(){
       var o = draft.id ? orders.filter(function(x){return x.id===draft.id;})[0] : null;
+      var cs=document.getElementById("f-courier"), tr=document.getElementById("f-tracking");
       var rec={
         id:o?o.id:uid(),
         recipient:document.getElementById("f-recipient").value.trim(),
@@ -240,6 +297,8 @@
         phoneNote:draft.phoneNote||"",
         address:document.getElementById("f-address").value.trim(),
         items:acItems.slice(),
+        courier: cs?(cs.value==="__add__"?"":cs.value):"",
+        tracking: tr?tr.value.trim():"",
         status:o?o.status:"to_pack",
         capturedAt:o?o.capturedAt:Date.now(),
         raw:draft.raw||""
@@ -250,13 +309,22 @@
     },
     edit:function(id){
       var o=orders.filter(function(x){return x.id===id;})[0]; if(!o) return;
-      draft={id:o.id,recipient:o.recipient,phone:o.phone,phoneNote:o.phoneNote,address:o.address,raw:o.raw};
+      draft={id:o.id,recipient:o.recipient,phone:o.phone,phoneNote:o.phoneNote,address:o.address,courier:o.courier||"",tracking:o.tracking||"",raw:o.raw};
       acItems=(o.items||[]).map(function(it){return {sku:it.sku,name:it.name,tension:it.tension,qty:it.qty};});
       view={name:"review"}; render();
     },
     advance:function(id,to){
       var o=orders.filter(function(x){return x.id===id;})[0]; if(!o) return;
       o.status=to; save(orders); render();
+    },
+    openShip:function(id){ shipFormFor=id; render(); var el=document.getElementById("ship-tracking-"+id); if(el) el.focus(); },
+    cancelShip:function(){ shipFormFor=null; render(); },
+    confirmShip:function(id){
+      var o=orders.filter(function(x){return x.id===id;})[0]; if(!o) return;
+      var cs=document.getElementById("ship-courier-"+id), tr=document.getElementById("ship-tracking-"+id);
+      o.courier = cs?(cs.value==="__add__"?"":cs.value):(o.courier||"");
+      o.tracking = tr?tr.value.trim():(o.tracking||"");
+      o.status="shipped"; shipFormFor=null; save(orders); render();
     }
   };
 
