@@ -7,22 +7,24 @@
   'use strict';
 
   // --- Catalog seed (badminton strings + common extras). Aliases drive matching. ---
+  // price = default unit price in IDR (string + stringing, owner-editable via
+  // the Prices screen which overlays these seeds). 0 = unset.
   var CATALOG = [
-    { sku: 'YX-BG65',        name: 'Yonex BG65',            aliases: ['bg65', 'bg 65', 'bg-65'] },
-    { sku: 'YX-BG65TI',      name: 'Yonex BG65 Titanium',   aliases: ['bg65ti', 'bg65 ti', 'bg 65 ti', 'titanium'] },
-    { sku: 'YX-BG66UM',      name: 'Yonex BG66 Ultimax',    aliases: ['bg66', 'bg 66', 'ultimax', 'bg66um'] },
-    { sku: 'YX-BG80',        name: 'Yonex BG80',            aliases: ['bg80', 'bg 80'] },
-    { sku: 'YX-BG80P',       name: 'Yonex BG80 Power',      aliases: ['bg80 power', 'bg80p', '80 power'] },
-    { sku: 'YX-NBG95',       name: 'Yonex Nanogy 95',       aliases: ['nbg95', 'nanogy 95', 'nanogy', 'nbg 95'] },
-    { sku: 'YX-AB',          name: 'Yonex Aerobite',        aliases: ['aerobite', 'aero bite'] },
-    { sku: 'YX-AS',          name: 'Yonex Aerosonic',       aliases: ['aerosonic', 'aero sonic'] },
-    { sku: 'YX-EB63',        name: 'Yonex Exbolt 63',       aliases: ['exbolt 63', 'exbolt63', 'eb63', 'exbolt'] },
-    { sku: 'YX-EB65',        name: 'Yonex Exbolt 65',       aliases: ['exbolt 65', 'exbolt65', 'eb65'] },
-    { sku: 'LN-NO1',         name: 'Li-Ning No.1',          aliases: ['no.1', 'no 1', 'lining no1', 'li-ning no.1'] },
-    { sku: 'LN-NO5',         name: 'Li-Ning No.5',          aliases: ['no.5', 'no 5', 'lining no5'] },
-    { sku: 'LN-AP63',        name: 'Li-Ning AP63',          aliases: ['ap63', 'ap 63'] },
-    { sku: 'GRIP-OVER',      name: 'Overgrip',              aliases: ['overgrip', 'over grip', 'grip'] },
-    { sku: 'GRIP-TOWEL',     name: 'Towel grip',            aliases: ['towel grip', 'towel'] }
+    { sku: 'YX-BG65',        name: 'Yonex BG65',            price: 30000, aliases: ['bg65', 'bg 65', 'bg-65'] },
+    { sku: 'YX-BG65TI',      name: 'Yonex BG65 Titanium',   price: 45000, aliases: ['bg65ti', 'bg65 ti', 'bg 65 ti', 'titanium'] },
+    { sku: 'YX-BG66UM',      name: 'Yonex BG66 Ultimax',    price: 40000, aliases: ['bg66', 'bg 66', 'ultimax', 'bg66um'] },
+    { sku: 'YX-BG80',        name: 'Yonex BG80',            price: 40000, aliases: ['bg80', 'bg 80'] },
+    { sku: 'YX-BG80P',       name: 'Yonex BG80 Power',      price: 45000, aliases: ['bg80 power', 'bg80p', '80 power'] },
+    { sku: 'YX-NBG95',       name: 'Yonex Nanogy 95',       price: 45000, aliases: ['nbg95', 'nanogy 95', 'nanogy', 'nbg 95'] },
+    { sku: 'YX-AB',          name: 'Yonex Aerobite',        price: 60000, aliases: ['aerobite', 'aero bite'] },
+    { sku: 'YX-AS',          name: 'Yonex Aerosonic',       price: 60000, aliases: ['aerosonic', 'aero sonic'] },
+    { sku: 'YX-EB63',        name: 'Yonex Exbolt 63',       price: 65000, aliases: ['exbolt 63', 'exbolt63', 'eb63', 'exbolt'] },
+    { sku: 'YX-EB65',        name: 'Yonex Exbolt 65',       price: 65000, aliases: ['exbolt 65', 'exbolt65', 'eb65'] },
+    { sku: 'LN-NO1',         name: 'Li-Ning No.1',          price: 30000, aliases: ['no.1', 'no 1', 'lining no1', 'li-ning no.1'] },
+    { sku: 'LN-NO5',         name: 'Li-Ning No.5',          price: 30000, aliases: ['no.5', 'no 5', 'lining no5'] },
+    { sku: 'LN-AP63',        name: 'Li-Ning AP63',          price: 35000, aliases: ['ap63', 'ap 63'] },
+    { sku: 'GRIP-OVER',      name: 'Overgrip',              price: 15000, aliases: ['overgrip', 'over grip', 'grip'] },
+    { sku: 'GRIP-TOWEL',     name: 'Towel grip',            price: 25000, aliases: ['towel grip', 'towel'] }
   ];
   var DEFAULT_TENSIONS = [22, 23, 24, 25, 26, 27, 28, 29, 30];
   var DEFAULT_TENSION = 26;
